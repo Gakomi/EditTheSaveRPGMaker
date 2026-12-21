@@ -1,0 +1,84 @@
+name: Release desktop builds
+
+on:
+  push:
+    tags: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }} x86-64
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux build and packaging dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev libssl-dev \
+            libxdo-dev libfuse2t64 file patchelf xdg-utils
+      - run: npm ci
+      - run: cargo test --locked
+      - name: Build Tauri application and platform packages
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          NO_STRIP: '1'
+        run: npm run tauri build
+      - name: Collect Linux artifacts
+        if: runner.os == 'Linux'
+        run: |
+          mkdir artifacts
+          cp target/release/edit-the-save-rpg-maker artifacts/edit-the-save-rpg-maker-linux-x86_64
+          cp target/release/bundle/appimage/*.AppImage artifacts/edit-the-save-rpg-maker-linux-x86_64.AppImage
+          cp target/release/bundle/deb/*.deb artifacts/edit-the-save-rpg-maker-linux-amd64.deb
+      - name: Collect Windows portable executable and NSIS installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory artifacts
+          Copy-Item target/release/edit-the-save-rpg-maker.exe artifacts/edit-the-save-rpg-maker-windows-x64-portable.exe
+          $installer = Get-Item target/release/bundle/nsis/*.exe
+          if ($installer.Count -ne 1) { throw 'Expected a single NSIS installer' }
+          Copy-Item $installer.FullName artifacts/edit-the-save-rpg-maker-windows-x64-setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ runner.os }}
+          path: artifacts/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: artifacts
+      - name: Publish binaries and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        working-directory: artifacts
+        run: |
+          sha256sum edit-the-save-rpg-maker-* > SHA256SUMS
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" ./* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" ./* --verify-tag --generate-notes
+          fi
