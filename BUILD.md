@@ -69,6 +69,13 @@ The portable build runs without installation. It still uses the system WebView2 
 
 For a release smoke test, open a **copy** of a sample, edit gold, and cancel a file switch or window close. Save, reopen, choose **Restore from Backup**, and verify the original gold returns. Check that the pre-restore file is also listed. Use the desktop app: browser previews cannot list sibling files.
 
+## GitHub Actions downloads
+
+Every push to `main` builds both desktop apps. To start a build manually, open **Actions → Build Windows and Linux apps → Run workflow**, select `main`, and click **Run workflow**. Open the completed run and download a ZIP from **Artifacts**:
+
+- `desktop-Windows-x64`: extract and run the portable `.exe` or the `-setup.exe` installer.
+- `desktop-Linux-x64`: extract the AppImage, then run `chmod +x edit-the-save-rpg-maker-linux-x86_64.AppImage` and `./edit-the-save-rpg-maker-linux-x86_64.AppImage`. The ZIP also includes a native binary and a `.deb`.
+
 ## Tag-driven GitHub releases
 
 `.github/workflows/release.yml` runs for every pushed tag. It tests and builds on Ubuntu 24.04 and Windows Server 2022, then publishes only if both jobs succeed. The publish job needs the repository's `GITHUB_TOKEN` to have `contents: write`; no personal token is needed.

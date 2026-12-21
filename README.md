@@ -15,6 +15,8 @@ The raw inspector uses JSON values, including quotes for strings. Ruby classes a
 
 ## Checks and builds
 
+Download Windows and Linux builds from [GitHub Actions](https://github.com/Gakomi/EditTheSaveRPGMaker/actions/workflows/release.yml). Open a successful run and choose **desktop-Windows-x64** or **desktop-Linux-x64** under **Artifacts**. Builds run on every push to `main` and can also be started manually.
+
 See [BUILD.md](BUILD.md) for CachyOS/Arch and Windows 10/11 prerequisites, distribution packages and tag-based releases.
 
 ```sh

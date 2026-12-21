@@ -1,7 +1,9 @@
-name: Release desktop builds
+name: Build Windows and Linux apps
 
 on:
+  workflow_dispatch:
   push:
+    branches: [main]
     tags: ['**']
 
 permissions:
@@ -50,16 +52,17 @@ jobs:
         run: |
           New-Item -ItemType Directory artifacts
           Copy-Item target/release/edit-the-save-rpg-maker.exe artifacts/edit-the-save-rpg-maker-windows-x64-portable.exe
-          $installer = Get-Item target/release/bundle/nsis/*.exe
+          $installer = @(Get-Item target/release/bundle/nsis/*.exe)
           if ($installer.Count -ne 1) { throw 'Expected a single NSIS installer' }
-          Copy-Item $installer.FullName artifacts/edit-the-save-rpg-maker-windows-x64-setup.exe
+          Copy-Item $installer[0].FullName artifacts/edit-the-save-rpg-maker-windows-x64-setup.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: release-${{ runner.os }}
+          name: desktop-${{ runner.os }}-x64
           path: artifacts/
           if-no-files-found: error
 
   publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -67,7 +70,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: release-*
+          pattern: desktop-*-x64
           merge-multiple: true
           path: artifacts
       - name: Publish binaries and checksums
