@@ -7,6 +7,8 @@ import {
   File,
   FolderOpen,
   History,
+  Languages,
+  LoaderCircle,
   Moon,
   Save,
   ShieldCheck,
@@ -32,6 +34,7 @@ import {
 } from './files'
 import { Chest, Gem, landscape, Logo } from './art'
 import { Editor, type Tab } from './editor'
+import { consent, useTranslations } from './translation'
 import './style.css'
 
 function Landing({ pick, dragging, busy }: { pick: () => void; dragging: boolean; busy: boolean }) {
@@ -136,6 +139,8 @@ function BackupList({
 function App() {
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark')
   const [doc, setDoc] = useState<Document>()
+  const [english,setEnglish]=useState(false)
+  const {translations,loading,error:translationError}=useTranslations(doc,english)
   const [revision, reopen] = useState(0)
   const [path, setPath] = useState('')
   const [tab, setTab] = useState<Tab>('General & Gold')
@@ -305,6 +310,18 @@ function App() {
             </button>
             <span className="sep" />
             <button
+              className="translate"
+              aria-label="Translate to English"
+              aria-pressed={english}
+              aria-busy={loading}
+              disabled={busy}
+              title={english?'Show original labels':'Translate to English'}
+              onClick={()=>{if(english)setEnglish(false);else void run(async()=>setEnglish(await consent()))}}
+            >
+              {loading?<LoaderCircle className="spin"/>:<Languages/>}
+              <span>{loading?'Translating…':english?'English labels':'Translate to English'}</span>
+            </button>
+            <button
               className="icon"
               aria-label={`Switch to ${target} mode`}
               title={`Switch to ${target} mode`}
@@ -361,6 +378,7 @@ function App() {
         <Landing pick={pick} dragging={drag} busy={busy} />
       ) : (
         <main className="workspace">
+          {english&&translationError&&<p role="status" className="note translation-status">{translationError} Toggle translation off and on to retry.</p>}
           <div className="filename">
             <File />
             <h2 title={path}>{basename(path)}</h2>
@@ -378,6 +396,7 @@ function App() {
               <Editor
                 key={revision}
                 doc={doc}
+                translations={translations}
                 tab={tab}
                 navigate={navigate}
                 change={(next) => {

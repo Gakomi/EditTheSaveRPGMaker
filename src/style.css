@@ -216,6 +216,34 @@ h1 {
 .actions .icon {
   color: var(--text);
 }
+.translate[aria-pressed='true'] {
+  color:var(--accent);
+  background:var(--tint);
+  border-color:var(--accent);
+}
+.translated {
+  cursor:help;
+  text-decoration:underline dotted var(--subtle);
+  text-underline-offset:3px;
+}
+.description {
+  display:block;
+  margin-top:4px;
+  white-space:pre-line;
+}
+.translation-status {margin-bottom:16px}
+@keyframes spin {to{transform:rotate(360deg)}}
+.spin {animation:spin 1s linear infinite}
+@media(max-width:1050px){
+  .bar .actions .translate {padding:0; width:38px; min-width:38px; flex:none}
+  .translate span {display:none}
+}
+@media(max-width:620px){
+  .bar .actions .translate {position:absolute; top:10px; right:58px}
+}
+@media(max-width:396px){
+  .bar .badge {order:3}
+}
 .badge {
   font-size: 12px;
   font-weight: 600;

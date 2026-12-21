@@ -24,7 +24,7 @@ export interface Document {
   inventory: Record<'items' | 'weapons' | 'armors', Table<number>>
   switches: Table<boolean>
   variables: Table<number | string>
-  names: Record<Group, Table<string>>
+  names: Record<Group | 'actors' | 'item_descriptions', Table<string>>
   raw: Json
 }
 export const desktop = isTauri()

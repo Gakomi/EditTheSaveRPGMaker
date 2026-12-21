@@ -81,6 +81,11 @@ fn rgss_layouts_and_game_databases() {
         let path = saves.join(format!("Save01.{ext}"));
         fs::write(&path, bytes).unwrap();
         fs::write(
+            data.join(format!("Actors.{ext}")),
+            include_bytes!("../../tests/fixtures/Actors.rvdata2"),
+        )
+        .unwrap();
+        fs::write(
             data.join(format!("Items.{ext}")),
             include_bytes!("../../tests/fixtures/Items.rvdata2"),
         )
@@ -93,6 +98,8 @@ fn rgss_layouts_and_game_databases() {
         let mut doc = SaveDocument::open(path).unwrap();
         assert_eq!(doc.engine, engine);
         assert_eq!(doc.names.items[&5], "Potion");
+        assert_eq!(doc.names.item_descriptions[&5], "体力を回復する");
+        assert_eq!(doc.names.actors[&1], "勇者");
         assert_eq!(doc.names.switches[&1], "Gate");
         assert_eq!(doc.names.variables[&1], "Score");
         assert_eq!(doc.metadata.playtime_frames, 600);
@@ -350,7 +357,12 @@ fn discovers_partial_databases_in_all_layouts() {
         fs::create_dir_all(&data).unwrap();
         fs::write(
             data.join("Items.json"),
-            "\u{feff}[null,{\"id\":4,\"name\":\"Potion\"}]",
+            "\u{feff}[null,{\"id\":4,\"name\":\"Potion\",\"description\":\"回復\"}]",
+        )
+        .unwrap();
+        fs::write(
+            data.join("Actors.json"),
+            r#"[null,{"id":50,"name":"勇者"}]"#,
         )
         .unwrap();
         fs::write(
@@ -360,6 +372,9 @@ fn discovers_partial_databases_in_all_layouts() {
         .unwrap();
         let doc = SaveDocument::open(save).unwrap();
         assert_eq!(doc.names.items[&4], "Potion");
+        assert_eq!(doc.names.actors[&50], "勇者");
+        assert_eq!(doc.names.item_descriptions[&4], "回復");
+        assert_eq!(doc.actors[0].name, "Hero");
         assert_eq!(doc.names.switches[&1], "Door");
         assert_eq!(doc.names.variables[&1], "Count");
     }

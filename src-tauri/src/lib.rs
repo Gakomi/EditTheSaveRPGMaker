@@ -1,4 +1,6 @@
 pub mod parsers;
+#[cfg(all(not(target_arch = "wasm32"), any(feature = "desktop", test)))]
+mod translator;
 
 use parsers::SaveDocument;
 
@@ -168,6 +170,7 @@ pub fn run() {
             commands::save_file,
             commands::list_backups,
             commands::restore_backup,
+            translator::translate_labels,
             commands::sync_document
         ])
         .run(tauri::generate_context!())

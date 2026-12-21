@@ -8,7 +8,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const FILES: [&str; 4] = ["Items.json", "Weapons.json", "Armors.json", "System.json"];
+const FILES: [&str; 5] = [
+    "Items.json",
+    "Weapons.json",
+    "Armors.json",
+    "System.json",
+    "Actors.json",
+];
 
 pub fn find_data_dir(save: impl AsRef<Path>) -> Option<PathBuf> {
     let base = save.as_ref().parent()?.join("..");
@@ -20,8 +26,11 @@ pub fn find_data_dir(save: impl AsRef<Path>) -> Option<PathBuf> {
 
 /// Names keyed by the same IDs as inventory, switches and variables.
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Names {
     pub items: BTreeMap<u32, String>,
+    pub item_descriptions: BTreeMap<u32, String>,
+    pub actors: BTreeMap<u32, String>,
     pub weapons: BTreeMap<u32, String>,
     pub armors: BTreeMap<u32, String>,
     pub switches: BTreeMap<u32, String>,
@@ -36,7 +45,7 @@ fn read(path: PathBuf) -> Result<Value> {
     }
 }
 
-fn labels(array: &Value) -> BTreeMap<u32, String> {
+fn labels(array: &Value, field: &str) -> BTreeMap<u32, String> {
     array
         .as_array()
         .into_iter()
@@ -44,7 +53,11 @@ fn labels(array: &Value) -> BTreeMap<u32, String> {
         .enumerate()
         .filter_map(|(i, v)| {
             let id = v["id"].as_u64().unwrap_or(i as u64);
-            let name = v.as_str().or_else(|| v["name"].as_str())?;
+            let name = if field == "name" && v.is_string() {
+                v.as_str()
+            } else {
+                v[field].as_str()
+            }?;
             (id > 0 && !name.is_empty()).then_some((u32::try_from(id).ok()?, name.to_owned()))
         })
         .collect()
@@ -52,14 +65,17 @@ fn labels(array: &Value) -> BTreeMap<u32, String> {
 
 impl Names {
     pub fn load(dir: impl AsRef<Path>) -> Result<Self> {
-        let [items, weapons, armors, system] = FILES.map(|file| dir.as_ref().join(file));
+        let [items, weapons, armors, system, actors] = FILES.map(|file| dir.as_ref().join(file));
+        let items = read(items)?;
         let system = read(system)?;
         Ok(Self {
-            items: labels(&read(items)?),
-            weapons: labels(&read(weapons)?),
-            armors: labels(&read(armors)?),
-            switches: labels(&system["switches"]),
-            variables: labels(&system["variables"]),
+            items: labels(&items, "name"),
+            item_descriptions: labels(&items, "description"),
+            actors: labels(&read(actors)?, "name"),
+            weapons: labels(&read(weapons)?, "name"),
+            armors: labels(&read(armors)?, "name"),
+            switches: labels(&system["switches"], "name"),
+            variables: labels(&system["variables"], "name"),
         })
     }
 }

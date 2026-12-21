@@ -35,7 +35,8 @@ def save(name, *streams)
   File.binwrite(File.join(__dir__, name), streams.map { |s| Marshal.dump(s) }.join)
 end
 
-save("Items.rvdata2", [nil, object(RPG::Item, id: 5, name: "Potion")])
+save("Items.rvdata2", [nil, object(RPG::Item, id: 5, name: "Potion", description: "体力を回復する")])
+save("Actors.rvdata2", [nil, object(RPG::Actor, id: 1, name: "勇者")])
 save("System.rvdata2", object(RPG::System, switches: [nil, "Gate"], variables: [nil, "Score"]))
 
 actor = object(RPG::Actor, actor_id: 1, name: "Iris", level: 9, class_id: 3,

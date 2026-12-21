@@ -420,6 +420,7 @@ pub(super) fn names(path: &Path, engine: Engine) -> Result<Names> {
         let mut found = false;
         for (file, map) in [
             ("Items", &mut names.items),
+            ("Actors", &mut names.actors),
             ("Weapons", &mut names.weapons),
             ("Armors", &mut names.armors),
             ("System", &mut names.switches),
@@ -443,8 +444,18 @@ pub(super) fn names(path: &Path, engine: Engine) -> Result<Names> {
                 }
             } else {
                 for (i, v) in entries(&root) {
+                    let key = v.get("id").and_then(id).unwrap_or(i);
                     if let Some(s) = v.get("name").and_then(text).filter(|s| !s.is_empty()) {
-                        map.insert(v.get("id").and_then(id).unwrap_or(i), s);
+                        map.insert(key, s);
+                    }
+                    if file == "Items" {
+                        if let Some(s) = v
+                            .get("description")
+                            .and_then(text)
+                            .filter(|s| !s.is_empty())
+                        {
+                            names.item_descriptions.insert(key, s);
+                        }
                     }
                 }
             }

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { type Document, type Group } from './files'
 import { Inspector } from './inspector'
+import type { Translations } from './translation'
 
 const tabs = {
   'General & Gold': SlidersHorizontal,
@@ -23,7 +24,12 @@ const tabs = {
   'Raw Tree Inspector': Braces,
 }
 export type Tab = keyof typeof tabs
-type Props = { doc: Document; change: (doc: Document) => void }
+type Props = { doc: Document; change: (doc: Document) => void; translations:Translations }
+
+function Label({source,translations}:{source:string,translations:Translations}){
+  const english=translations.get(source)
+  return english&&english!==source?<span className="translated" title={source}>{english}</span>:<>{source}</>
+}
 
 function Numeric({
   name,
@@ -114,14 +120,14 @@ const stats = {
   agility: 'Agility',
   luck: 'Luck',
 }
-function Party({ doc, change }: Props) {
+function Party({ doc, change,translations }: Props) {
   if (!doc.actors.length) return <p className="empty">No party members in this save.</p>
   return (
     <>
       {doc.actors.map((actor, i) => (
         <div className="panel" key={actor.id}>
           <h3>
-            {actor.name || `Actor ${actor.id}`} <small>#{actor.id}</small>
+            <Label source={actor.name || doc.names.actors?.[actor.id] || `Actor ${actor.id}`} translations={translations}/> <small>#{actor.id}</small>
           </h3>
           <div className="fields">
             {(Object.keys(stats) as (keyof typeof stats)[]).map((key) =>
@@ -182,7 +188,7 @@ const groups = {
   variables: 'Variables',
 }
 const pageSize = 50
-function DataTable({ doc, change, inventory }: Props & { inventory: boolean }) {
+function DataTable({ doc, change, inventory, translations }: Props & { inventory: boolean }) {
   const [group, select] = useState<Group>(inventory ? 'items' : 'switches')
   const [query, filter] = useState('')
   const [page, setPage] = useState(0)
@@ -194,11 +200,16 @@ function DataTable({ doc, change, inventory }: Props & { inventory: boolean }) {
     : ['switches', 'variables']
   const values = group === 'switches' || group === 'variables' ? doc[group] : doc.inventory[group]
   const names = doc.names[group]
+  const descriptions=group==='items'?doc.names.item_descriptions:undefined
+  const search=query.trim().toLowerCase()
   const ids = Object.keys({ ...names, ...values }).filter((id) => {
     if (status === 'Owned' && !values[id]) return false
     if (status === 'ON' && !values[id]) return false
     if (status === 'OFF' && values[id]) return false
-    return `${id} ${names[id] ?? ''}`.toLowerCase().includes(query.trim().toLowerCase())
+    if(!search)return true
+    const description=descriptions?.[id]??''
+    return [id,names[id],translations.get(names[id]),description,translations.get(description)]
+      .some(text=>text?.toLowerCase().includes(search))
   })
   const current = Math.min(page, Math.max(0, Math.ceil(ids.length / pageSize) - 1))
   const start = current * pageSize
@@ -272,12 +283,17 @@ function DataTable({ doc, change, inventory }: Props & { inventory: boolean }) {
         </thead>
         <tbody>
           {ids.slice(start, start + pageSize).map((id) => {
-            const label = names[id] || `${groups[group].slice(0, -(group === 'switches' ? 2 : 1))} ${id}`
+            const source = names[id] || `${groups[group].slice(0, -(group === 'switches' ? 2 : 1))} ${id}`
+            const label = translations.get(source) || source
+            const description=descriptions?.[id]
             const value = values[id] ?? 0
             return (
               <tr key={group + id}>
                 <td>{id}</td>
-                <td>{label}</td>
+                <td>
+                  <Label source={source} translations={translations}/>
+                  {description&&<small className="description"><Label source={description} translations={translations}/></small>}
+                </td>
                 <td>
                   {group === 'switches' ? (
                     <button
